@@ -82,7 +82,7 @@ python -m ashfall.report     # builds docs/index.html from data/
 
 With `ASHFALL_PAGES_REPO` set (and an SSH deploy key with write access to that repo only), the trader also republishes the dashboard to GitHub Pages every hour.
 
-`run_paper.sh` keeps the paper trader alive from cron (`@reboot` and every 5 minutes, with `flock`). We run it on a small ARM board.
+We run it as a systemd service (`Restart=always`, 300 MB memory cap) on a small cloud VM in São Paulo. `run_paper.sh` is a cron-based alternative for machines without systemd (`@reboot` and every 5 minutes, with `flock`).
 
 Configuration is optional and lives in environment variables (`.env.example`). The only secrets it can use are an optional Telegram bot token and chat id for notifications. **`.env` is git-ignored, and the project never needs a wallet.**
 
@@ -110,7 +110,7 @@ Ashfall started from our private research bot (Python, Phoenix market-data clien
 - **the Phoenix execution simulator**: order-book walk, per-market fees from the Phoenix API, Phoenix hourly funding;
 - **exchange-style position accounting** that splits every position into gross, fee, slippage and funding;
 - **the reproducible backtest script, the tests and the dashboard**;
-- this clean, secret-free public repository.
+- this clean, secret-free public repository, with the paper trader running 24/7 on a cloud VM and the dashboard republished every hour.
 
 ## Disclaimer
 
