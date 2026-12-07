@@ -14,7 +14,8 @@ Each hour, ~20 s after the candle closes:
 
 Configuration (environment variables, all optional; see .env.example):
   ASHFALL_ASSETS, ASHFALL_LEVERAGE, ASHFALL_CAPITAL, ASHFALL_MIN_TRADE_USD,
-  ASHFALL_DATA_DIR, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+  ASHFALL_DATA_DIR, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
+  ASHFALL_PAGES_REPO / ASHFALL_PAGES_KEY (publish the dashboard to GitHub Pages)
 """
 import csv
 import json
@@ -26,7 +27,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from . import binance, phoenix
+from . import binance, phoenix, site
 from .portfolio import Portfolio
 from .strategy import target_weights
 
@@ -117,6 +118,13 @@ def run_hour(pf, state):
     return True
 
 
+def _publish():
+    try:
+        site.publish(DATA)
+    except Exception:                             # never let the dashboard stop the trader
+        log.exception('dashboard publish failed')
+
+
 def main():
     DATA.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s',
@@ -131,7 +139,8 @@ def main():
             last = pd.Timestamp(state['last_hour']) if state.get('last_hour') else None
             now = pd.Timestamp.now(tz='UTC').tz_localize(None)
             if last is None or now >= last + pd.Timedelta(hours=2, seconds=20):
-                run_hour(pf, state)
+                if run_hour(pf, state):
+                    _publish()
             errors = 0
         except Exception as e:                      # network hiccups: back off and retry
             errors += 1

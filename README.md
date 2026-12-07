@@ -80,6 +80,8 @@ python -m ashfall.paper      # live paper trader (Ctrl-C to stop); state in data
 python -m ashfall.report     # builds docs/index.html from data/
 ```
 
+With `ASHFALL_PAGES_REPO` set (and an SSH deploy key with write access to that repo only), the trader also republishes the dashboard to GitHub Pages every hour.
+
 `run_paper.sh` keeps the paper trader alive from cron (`@reboot` and every 5 minutes, with `flock`). We run it on a small ARM board.
 
 Configuration is optional and lives in environment variables (`.env.example`). The only secrets it can use are an optional Telegram bot token and chat id for notifications. **`.env` is git-ignored, and the project never needs a wallet.**

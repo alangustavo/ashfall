@@ -27,7 +27,11 @@ def _series(rows, x, y):
     return [[r[x], round(float(r[y]), 4)] for r in rows]
 
 
-def build():
+def build(data_dir=None, out_dir=None):
+    """Inputs: data_dir (live run) and the repo's docs/ (backtest and first run).
+    Output: out_dir/index.html (default docs/)."""
+    DATA = Path(data_dir) if data_dir else globals()['DATA']
+    out = Path(out_dir) if out_dir else DOCS
     state = json.loads((DATA / 'state.json').read_text(encoding='utf-8')) if (DATA / 'state.json').exists() else {}
     pf = state.get('portfolio', {})
     payload = dict(
@@ -42,9 +46,9 @@ def build():
         started=state.get('started'), last_hour=state.get('last_hour'),
     )
     html = TEMPLATE.replace('__DATA__', json.dumps(payload).replace('</', '<\\/'))
-    DOCS.mkdir(exist_ok=True)
-    (DOCS / 'index.html').write_text(html, encoding='utf-8')
-    print(f"wrote {DOCS / 'index.html'}")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'index.html').write_text(html, encoding='utf-8')
+    return out / 'index.html'
 
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -149,4 +153,4 @@ table('fills',D.fills,[['Hour',r=>r.hour],['Asset',r=>r.asset],['Side',r=>r.side
 """
 
 if __name__ == '__main__':
-    build()
+    print('wrote', build())
