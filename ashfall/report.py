@@ -48,12 +48,16 @@ def build(data_dir=None, out_dir=None):
     html = TEMPLATE.replace('__DATA__', json.dumps(payload).replace('</', '<\\/'))
     out.mkdir(parents=True, exist_ok=True)
     (out / 'index.html').write_text(html, encoding='utf-8')
+    here = Path(__file__).resolve().parent
+    for icon in ('favicon.svg', 'apple-touch-icon.png'):                   # tab and home-screen icons
+        (out / icon).write_bytes((here / icon).read_bytes())
     return out / 'index.html'
 
 
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ashfall — paper trading on Phoenix perps</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 .viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;--text-secondary:#666666;
 --grid:#e6e6e6;--series-1:#257de0;--good:#008a17;--critical:#d03b3b;--marker:#666666}
