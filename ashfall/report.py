@@ -44,6 +44,7 @@ def build(data_dir=None, out_dir=None):
         fills=_csv(DATA / 'fills.csv')[-40:],
         capital=pf.get('capital', 1000), equity=pf.get('equity'), peak=pf.get('peak'),
         started=state.get('started'), last_hour=state.get('last_hour'),
+        leverage=float(os.getenv('ASHFALL_LEVERAGE', '2')),
     )
     html = TEMPLATE.replace('__DATA__', json.dumps(payload).replace('</', '<\\/'))
     out.mkdir(parents=True, exist_ok=True)
@@ -93,7 +94,7 @@ No wallet, no keys, no orders sent.</p>
 <p class="note">Same strategy and sizing; costs modelled (0.035% taker + 0.02% slippage) and real funding.</p><div id="prior"></div></div>
 <div class="card"><h2>Backtest 2020 → today (log scale, 2x, costs and funding included)</h2>
 <p class="note">Rules chosen on 2020–2023 only; the shaded area (2024 onward) is out-of-sample validation.</p><div id="bt"></div></div>
-<div class="card"><h2>Open positions</h2><div id="open"></div></div>
+<div class="card"><h2>Open positions</h2><p class="note" id="open-note"></p><div id="open"></div></div>
 <div class="card"><h2>Closed positions</h2><div id="closed"></div></div>
 <div class="card"><h2>Latest simulated fills (Phoenix order book)</h2><div id="fills"></div></div>
 <div class="tip" id="tip"></div>
@@ -107,9 +108,12 @@ function niceTicks(a,b,n){const span=b-a,raw=span/n,mag=10**Math.floor(Math.log1
 const SVG_TAGS=new Set(['svg','g','line','path','rect','circle','text']);
 function el(tag,attrs,parent,text){const e=SVG_TAGS.has(tag)?document.createElementNS('http://www.w3.org/2000/svg',tag):document.createElement(tag);
  for(const k in attrs||{})e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;if(parent)parent.appendChild(e);return e}
+const size=r=>Math.abs(r.units*r.last_mid);
+const GROSS=D.open.reduce((s,r)=>s+size(r),0),NET=D.open.reduce((s,r)=>s+r.units*r.last_mid,0);
 function tiles(){const t=document.getElementById('tiles');const eq=D.equity,cap=D.capital;
  const prior=D.prior.length?D.prior[D.prior.length-1][1]:null;
- const items=[['Live paper equity',eq!=null?fmt$(eq):'starting…'],['Live return',eq!=null?pct(eq/cap-1):'—'],
+ const items=[['Live paper equity',eq!=null?fmt$(eq):'starting…'],[eq!=null?`In positions now (${(GROSS/eq).toFixed(2)}x equity)`:'In positions now',eq!=null?fmt$(GROSS):'—'],
+ ['Live return',eq!=null?pct(eq/cap-1):'—'],
  ['Drawdown from peak',eq!=null?pct(eq/D.peak-1):'—'],['First run (3 weeks)',prior?pct(prior/1000-1):'—']];
  for(const [k,v] of items){const d=el('div',{class:'tile'},t);el('div',{class:'k'},d,k);el('div',{class:'v'},d,v)}}
 function line(id,pts,opts){const host=document.getElementById(id);if(pts.length<2){el('p',{class:'empty'},host,
@@ -146,10 +150,14 @@ document.getElementById('live-note').textContent=D.started?`Started ${D.started}
 line('live',D.live,{label:'Live paper equity',base:D.capital});
 line('prior',D.prior,{label:'First paper run equity',base:1000});
 line('bt',D.backtest,{label:'Backtest equity, log scale',log:true,long:true,h:300,shadeFrom:'2024-01-01',base:1});
-table('open',D.open,[['Asset',r=>r.asset],['Side',r=>r.side],['Opened',r=>r.opened],['Entry',r=>px(r.entry_px)],['Mark',r=>px(r.last_mid)],
+if(D.equity!=null)document.getElementById('open-note').textContent=
+ `Paper money: ${fmt$(D.equity)} of equity. ${D.open.length} positions hold ${fmt$(GROSS)} in total (${(GROSS/D.equity).toFixed(2)}x equity; `+
+ `${NET<0?'net short':'net long'} ${fmt$(Math.abs(NET))}). Size = units × mark; each target is a share of equity, capped at ${D.leverage}x gross.`;
+table('open',D.open,[['Asset',r=>r.asset],['Side',r=>r.side],['Opened',r=>r.opened],['Size',r=>fmt$(size(r))],
+ ['% equity',r=>(size(r)/D.equity*100).toFixed(1)+'%'],['Entry',r=>px(r.entry_px)],['Mark',r=>px(r.last_mid)],
  ['Gross',r=>money(r.gross)],['Fees',r=>money(r.fee)],['Slippage',r=>money(r.slippage)],['Funding',r=>money(r.funding)],
  ['Net',r=>money(r.gross+r.fee+r.slippage+r.funding)]]);
-table('closed',D.closed,[['Asset',r=>r.asset],['Side',r=>r.side],['Opened',r=>r.opened],['Closed',r=>r.closed],['Entry',r=>px(r.entry_px)],
+table('closed',D.closed,[['Asset',r=>r.asset],['Side',r=>r.side],['Opened',r=>r.opened],['Closed',r=>r.closed],['Max size',r=>r.max_notional!=null&&r.max_notional!==''?fmt$(+r.max_notional):'—'],['Entry',r=>px(r.entry_px)],
  ['Exit',r=>px(r.exit_px)],['Gross',r=>money(r.gross)],['Fees',r=>money(r.fee)],['Slippage',r=>money(r.slippage)],['Funding',r=>money(r.funding)],['Net',r=>money(r.net)]]);
 table('fills',D.fills,[['Hour',r=>r.hour],['Asset',r=>r.asset],['Side',r=>r.side],['Fill',r=>px(r.avg_px)],['Mid',r=>px(r.mid)],
  ['Notional',r=>fmt$(+r.notional)],['Fee',r=>fmt$(+r.fee)],['Slippage',r=>fmt$(+r.slippage)]]);
