@@ -2,6 +2,8 @@
 
 **Out-of-sample-validated trend-following + funding carry for Phoenix perps on Solana — running live in paper mode, with every rebalance simulated against the real Phoenix order book.**
 
+**Live dashboard (updated hourly): https://ashfall.jornadio.com** (the old `alangustavo.github.io/ashfall` address redirects there).
+
 > Ashfall never sends an order. It has no wallet, reads no private key and signs nothing.
 > It only reads public market data from Phoenix and Binance.
 
@@ -53,7 +55,7 @@ Expect long flat or losing stretches (2022, most of 2025), a drawdown near −40
 | Run | Prices used | Period | Result |
 |---|---|---|---|
 | First run | Binance closes; costs modelled (0.035% taker + 0.02% slippage) | Nov 15 → Dec 7, 2026 | $1,000 → $1,117.87 (peak $1,254.65, max drawdown −14.9%) |
-| **Phoenix run (this repo)** | **Phoenix order book, Phoenix fees and Phoenix funding** | from Dec 7, 2026 | live — see the dashboard |
+| **Phoenix run (this repo)** | **Phoenix order book, Phoenix fees and Phoenix funding** | from Dec 7, 2026 | live — see the [dashboard](https://ashfall.jornadio.com) |
 
 The first run happened in a falling market while the portfolio was mostly short. Three weeks prove nothing yet; the plan is 2–3 months of paper before any real capital.
 
@@ -80,7 +82,7 @@ python -m ashfall.paper      # live paper trader (Ctrl-C to stop); state in data
 python -m ashfall.report     # builds docs/index.html from data/
 ```
 
-With `ASHFALL_PAGES_REPO` set (and an SSH deploy key with write access to that repo only), the trader also republishes the dashboard to GitHub Pages every hour.
+With `ASHFALL_PAGES_REPO` set (and an SSH deploy key with write access to that repo only), the trader also republishes the dashboard to GitHub Pages every hour. `ASHFALL_PAGES_CNAME` serves it on a custom domain (ours: `ashfall.jornadio.com`).
 
 We run it as a systemd service (`Restart=always`, 300 MB memory cap) on a small cloud VM in São Paulo. `run_paper.sh` is a cron-based alternative for machines without systemd (`@reboot` and every 5 minutes, with `flock`).
 
