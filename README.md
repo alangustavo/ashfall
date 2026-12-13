@@ -3,6 +3,7 @@
 **Out-of-sample-validated trend-following + funding carry for Phoenix perps on Solana — running live in paper mode, with every rebalance simulated against the real Phoenix order book.**
 
 **Live dashboard (updated hourly): https://ashfall.jornadio.com** (the old `alangustavo.github.io/ashfall` address redirects there).
+**Video (1:48): https://youtu.be/eDxkgHK2eYI**
 
 > Ashfall never sends an order. It has no wallet, reads no private key and signs nothing.
 > It only reads public market data from Phoenix and Binance.
